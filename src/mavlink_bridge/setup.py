@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'mavlink_node = mavlink_bridge.mavlink_node:main',
         ],
     },
 )
