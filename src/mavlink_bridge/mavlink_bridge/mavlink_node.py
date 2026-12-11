@@ -1,24 +1,60 @@
 import rclpy
+import math
 from rclpy.node import Node
 from pymavlink import mavutil
+from sensor_msgs.msg import Imu, Range
+from geometry_msgs.msg import Vector3Stamped
+
+def euler_to_quaternion(roll, pitch, yaw):
+    cy = math.cos(yaw * 0.5)
+    sy = math.sin(yaw * 0.5)
+    cp = math.cos(pitch * 0.5)
+    sp = math.sin(pitch * 0.5)
+    cr = math.cos(roll * 0.5)
+    sr = math.sin(roll * 0.5)
+
+    qx = sr * cp * cy - cr * sp * sy
+    qy = cr * sp * cy + sr * cp * sy
+    qz = cr * cp * sy - sr * sp * cy
+    qw = cr * cp * cy + sr * sp * sy
+    return qx, qy, qz, qw
 
 class MavlinkNode(Node):
     def __init__(self):
         super().__init__('mavlink_node')
         self.declare_parameter('port', '/dev/ttyAMA0')
-        self.declare_parameter('baudrate', 57600)
+        self.declare_parameter('baudrate', 921600)
         port = self.get_parameter('port').value
         baudrate = self.get_parameter('baudrate').value
         self.get_logger().info(f'MavlinkNode démarré sur {port} @ {baudrate} bauds')
 
+        #creating 3 publishers (once every start)
+        self.imu_pub = self.create_publisher(Imu, '/mavlink/imu', 10)
+        self.range_pub = self.create_publisher(Range, '/mavlink/rangefinder', 10)
+        self.flow_pub = self.create_publisher(Flow, '/mavlink/optical_flow', 10)
+
         # port is common to linux please check relative port numbre or connexion path (USB0, COM3 or 4 on windows)
         # baudrate is to change dependently on your own device sampling rythm
 
-        self.master = mavutil.mavlink_connection(port, baud=baudrate)
+        self.master = mavutil.mavlink_connection(
+            port, 
+            baud=baudrate,
+            source_system = 255,
+            dialect = 'ardupilotmega'
+            )
 
-        # waiting for first heartbeat
+        # sending first heartbeat
+        self.master.mav.heartbeat_send(
+            mavutil.mavlink.MAV_TYPE_ONBOARD_CONTROLLER,  # Type : ordinateur compagnon (ou MAV_TYPE_GCS)
+            mavutil.mavlink.MAV_AUTOPILOT_INVALID,
+            0,
+            0,
+            mavutil.mavlink.MAV_STATE_ACTIVE
+        )
 
+        #waiting for flight controller heartbeat so that ardupilot opens TELEM2 flow
         heartbeat = self.master.wait_heartbeat(timeout=5.0)
+        
         if heartbeat is None:
             raise TimeoutError("No heartbeat received")
 
@@ -27,8 +63,8 @@ class MavlinkNode(Node):
             self.master.target_component,
             mavutil.mavlink.MAV_DATA_STREAM_ALL, 
             20, #frequency
-            1 #sending activated, pass to 0 is you desire blocking msg
-            )
+            1 #sending activated, pass to 0 if you desire blocking msg
+        )
 
         self.timer = self.create_timer(0.01, self.poll_mavlink)
 
@@ -47,28 +83,56 @@ class MavlinkNode(Node):
                 #testing msg type to print custom info
         
                 elif msg_type == "ATTITUDE":
-                    self.get_logger().info(
-                        f"[ATTITUDE] Roll: {msg.roll:.2f}, Pitch: {msg.pitch:.2f}, Yaw: {msg.yaw:.2f}",
-                        throttle_duration_sec=0.5,
-                        )
+                    self._publish_imu(msg)
         
                 elif msg_type == "DISTANCE_SENSOR":
-                    #convert to meters if wanted
-                    #dist_m = msg.current_distance / 100.0
-                    self.get_logger().info(
-                        f"Dist: {msg.current_distance:.2f}",
-                        throttle_duration_sec=0.5,
-                        )
+                    self._publish_range(msg)
         
                 elif msg_type == "OPTICAL_FLOW_RAD":
-                    # integrated_x / y are in radians, integration_time_us in microsecondes
-                    dt_s = msg.integration_time_us / 1e6
-                    self.get_logger().info(
-                        f"[OPTICAL FLOW] X: {msg.integrated_x:.4f} rad, Y: {msg.integrated_y:.4f} rad | "
-                        f"dt: {dt_s:.3f} s | Qualité: {msg.quality}/255 | "
-                        f"Dist sol: {msg.distance:.2f} m",
-                        throttle_duration_sec=0.5,
-                    )
+                    self._publish_flow(msg)
+
+    #publisher functions called in msg type tests
+    def _publish_imu(self, msg):
+        imu_msg = Imu()
+        imu_msg.header.stamp = self.get_clock().now().to_msg()
+        imu_msg.header.frame_id = 'base_link'
+
+        qx, qy, qz, qw = euler_to_quaternion(msg.roll, msg.pitch, msg.yaw)
+        imu_msg.orientation.x = qx
+        imu_msg.orientation.y = qy
+        imu_msg.orientation.z = qz
+        imu_msg.orientation.w = qw
+
+        imu_msg.angular_velocity.x = float(msg.rollspeed)
+        imu_msg.angular_velocity.y = float(msg.pitchspeed)
+        imu_msg.angular_velocity.z = float(msg.yawspeed)
+
+        imu_msg.linear_acceleration_covariance[0] = -1.0
+        self.imu_pub.publish(imu_msg)
+
+    def _publish_range(self, msg):
+        range_msg = Range()
+        range_msg.header.stamp = self.get_clock().now().to_msg()
+        range_msg.header.frame_id = 'base_link'
+
+        # Conversion centimeters -> meters
+        range_msg.range = float(msg.current_distance) / 100.0
+        range_msg.min_range = float(msg.min_distance) / 100.0
+        range_msg.max_range = float(msg.max_distance) / 100.0
+        range_msg.radiation_type = Range.INFRARED
+
+        self.range_pub.publish(range_msg)
+
+    def _publish_flow(self, msg):
+        flow_msg = Vector3Stamped()
+        flow_msg.header.stamp = self.get_clock().now().to_msg()
+        flow_msg.header.frame_id = 'mtf02p_link'
+
+        flow_msg.vector.x = float(msg.integrated_x)
+        flow_msg.vector.y = float(msg.integrated_y)
+        flow_msg.vector.z = msg.integration_time_us / 1e6
+
+        self.flow_pub.publish(flow_msg)
 
 def main(args=None):
     rclpy.init(args=args)
