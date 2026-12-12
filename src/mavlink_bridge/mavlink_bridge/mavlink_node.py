@@ -23,7 +23,7 @@ class MavlinkNode(Node):
     def __init__(self):
         super().__init__('mavlink_node')
         self.declare_parameter('port', '/dev/ttyAMA0')
-        self.declare_parameter('baudrate', 921600)
+        self.declare_parameter('baudrate', 57600)
         port = self.get_parameter('port').value
         baudrate = self.get_parameter('baudrate').value
         self.get_logger().info(f'MavlinkNode démarré sur {port} @ {baudrate} bauds')
@@ -31,7 +31,7 @@ class MavlinkNode(Node):
         #creating 3 publishers (once every start)
         self.imu_pub = self.create_publisher(Imu, '/mavlink/imu', 10)
         self.range_pub = self.create_publisher(Range, '/mavlink/rangefinder', 10)
-        self.flow_pub = self.create_publisher(Flow, '/mavlink/optical_flow', 10)
+        self.flow_pub = self.create_publisher(Vector3Stamped, '/mavlink/optical_flow', 10)
 
         # port is common to linux please check relative port numbre or connexion path (USB0, COM3 or 4 on windows)
         # baudrate is to change dependently on your own device sampling rythm
@@ -113,7 +113,7 @@ class MavlinkNode(Node):
     def _publish_range(self, msg):
         range_msg = Range()
         range_msg.header.stamp = self.get_clock().now().to_msg()
-        range_msg.header.frame_id = 'base_link'
+        range_msg.header.frame_id = 'mtf02p_link'
 
         # Conversion centimeters -> meters
         range_msg.range = float(msg.current_distance) / 100.0
