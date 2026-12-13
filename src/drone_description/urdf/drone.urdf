@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+
+<robot name="drone_autonome">
+
+    <link name="base_link">
+        <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+            <box size="0.5 0.3 0.2"/>
+        </geometry>
+        <material name="gris">
+            <color rgba="0.5 0.5 0.5 1.0"/>
+        </material>
+        </visual>
+
+        <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+            <box size="0.5 0.3 0.2"/>
+        </geometry>
+        </collision>
+    </link>
+
+    <link name="mtf02p_link"/>
+    <joint name="mtf02p_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="mtf02p_link"/>
+        <origin xyz="0.0 0.0 -0.05" rpy="0 1.5708 0"/>
+    </joint>
+
+    <link name="imu_link"/>
+    <joint name="imu_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="imu_link"/>
+        <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <link name="camera_link"/>
+    <joint name="camera_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="camera_link"/>
+        <origin xyz="0.08 0.0 -0.02" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+
+</robot>

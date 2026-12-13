@@ -1,3 +1,6 @@
+import os
+os.environ.setdefault('MAVLINK20', '1')
+
 import rclpy
 import math
 from rclpy.node import Node
@@ -58,13 +61,23 @@ class MavlinkNode(Node):
         if heartbeat is None:
             raise TimeoutError("No heartbeat received")
 
-        self.master.mav.request_data_stream_send(
-            self.master.target_system, 
-            self.master.target_component,
-            mavutil.mavlink.MAV_DATA_STREAM_ALL, 
-            20, #frequency
-            1 #sending activated, pass to 0 if you desire blocking msg
-        )
+        for msg_id in (30, 132, 100):
+            self.master.mav.command_long_send(
+                self.master.target_system,
+                self.master.target_component,
+                mavutil.mavlink.MAV_CMD_SET_MESSAGE_INTERVAL,
+                0,
+                msg_id,
+                50000,
+                0, 0, 0, 0, 0
+            )
+        # self.master.mav.request_data_stream_send(
+        #     self.master.target_system, 
+        #     self.master.target_component,
+        #     mavutil.mavlink.MAV_DATA_STREAM_ALL, 
+        #     20, #frequency
+        #     1 #sending activated, pass to 0 if you desire blocking msg
+        # )
 
         self.timer = self.create_timer(0.01, self.poll_mavlink)
 
@@ -88,7 +101,7 @@ class MavlinkNode(Node):
                 elif msg_type == "DISTANCE_SENSOR":
                     self._publish_range(msg)
         
-                elif msg_type == "OPTICAL_FLOW_RAD":
+                elif msg_type == "OPTICAL_FLOW":
                     self._publish_flow(msg)
 
     #publisher functions called in msg type tests
@@ -128,9 +141,9 @@ class MavlinkNode(Node):
         flow_msg.header.stamp = self.get_clock().now().to_msg()
         flow_msg.header.frame_id = 'mtf02p_link'
 
-        flow_msg.vector.x = float(msg.integrated_x)
-        flow_msg.vector.y = float(msg.integrated_y)
-        flow_msg.vector.z = msg.integration_time_us / 1e6
+        flow_msg.vector.x = float(msg.flow_rate_x)
+        flow_msg.vector.y = float(msg.flow_rate_y)
+        flow_msg.vector.z = float(msg.quality)
 
         self.flow_pub.publish(flow_msg)
 
