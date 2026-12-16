@@ -60,7 +60,7 @@ def generate_launch_description():
     return LaunchDescription([
         port_arg,
         baudrate_arg,
+        auto_level_cal_arg,
         robot_state_publisher_node,
-        mavlink_bridge_node,
-        auto_level_cal_arg
+        mavlink_bridge_node
     ])
