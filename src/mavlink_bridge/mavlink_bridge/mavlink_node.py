@@ -26,7 +26,7 @@ class MavlinkNode(Node):
     def __init__(self):
         super().__init__('mavlink_node')
         self.declare_parameter('port', '/dev/ttyAMA0')
-        self.declare_parameter('baudrate', 57600)
+        self.declare_parameter('baudrate', 115200)
         port = self.get_parameter('port').value
         baudrate = self.get_parameter('baudrate').value
         self.get_logger().info(f'MavlinkNode démarré sur {port} @ {baudrate} bauds')

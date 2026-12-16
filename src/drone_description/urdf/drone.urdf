@@ -1,33 +1,34 @@
 <?xml version="1.0"?>
-
 <robot name="drone_autonome">
 
     <link name="base_link">
         <visual>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-            <box size="0.5 0.3 0.2"/>
-        </geometry>
-        <material name="gris">
-            <color rgba="0.5 0.5 0.5 1.0"/>
-        </material>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <box size="0.5 0.3 0.2"/>
+            </geometry>
+            <material name="gris">
+                <color rgba="0.5 0.5 0.5 1.0"/>
+            </material>
         </visual>
 
         <collision>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-            <box size="0.5 0.3 0.2"/>
-        </geometry>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
+            <geometry>
+                <box size="0.5 0.3 0.2"/>
+            </geometry>
         </collision>
     </link>
 
+    <!-- Capteur optique + ToF MTF-02P (axe +X orienté vers le sol -Z) -->
     <link name="mtf02p_link"/>
     <joint name="mtf02p_joint" type="fixed">
         <parent link="base_link"/>
         <child link="mtf02p_link"/>
-        <origin xyz="0.0 0.0 -0.05" rpy="0 1.5708 0"/>
+        <origin xyz="0.0 0.0 -0.05" rpy="0 1.5707963 0"/>
     </joint>
 
+    <!-- Centrale inertielle Pixhawk 6C -->
     <link name="imu_link"/>
     <joint name="imu_joint" type="fixed">
         <parent link="base_link"/>
@@ -35,6 +36,7 @@
         <origin xyz="0.0 0.0 0.0" rpy="0.0 0.0 0.0"/>
     </joint>
 
+    <!-- Centre du support stéréo -->
     <link name="camera_link"/>
     <joint name="camera_joint" type="fixed">
         <parent link="base_link"/>
@@ -42,5 +44,34 @@
         <origin xyz="0.08 0.0 -0.02" rpy="0.0 0.0 0.0"/>
     </joint>
 
+    <!-- Left OV9281 camera (baseline 80 mm -> +Y = +0.04 m) -->
+    <link name="camera_left_link"/>
+    <joint name="camera_left_joint" type="fixed">
+        <parent link="camera_link"/>
+        <child link="camera_left_link"/>
+        <origin xyz="0.0 0.04 0.0" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <link name="camera_left_optical_frame"/>
+    <joint name="camera_left_optical_joint" type="fixed">
+        <parent link="camera_left_link"/>
+        <child link="camera_left_optical_frame"/>
+        <origin xyz="0.0 0.0 0.0" rpy="-1.5707963 0.0 -1.5707963"/>
+    </joint>
+
+    <!-- Right OV9281 camera (baseline 80 mm -> -Y = -0.04 m) -->
+    <link name="camera_right_link"/>
+    <joint name="camera_right_joint" type="fixed">
+        <parent link="camera_link"/>
+        <child link="camera_right_link"/>
+        <origin xyz="0.0 -0.04 0.0" rpy="0.0 0.0 0.0"/>
+    </joint>
+
+    <link name="camera_right_optical_frame"/>
+    <joint name="camera_right_optical_joint" type="fixed">
+        <parent link="camera_right_link"/>
+        <child link="camera_right_optical_frame"/>
+        <origin xyz="0.0 0.0 0.0" rpy="-1.5707963 0.0 -1.5707963"/>
+    </joint>
 
 </robot>
