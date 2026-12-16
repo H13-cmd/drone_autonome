@@ -19,6 +19,13 @@ def generate_launch_description():
         description='Baudrate configuré dans SERIAL2_BAUD'
     )
 
+    auto_level_cal_arg = DeclareLaunchArgument(
+        'auto_level_cal',
+        default_value='true',
+        description='Calibrage à plat automatique au démarrage (si désarmé et inclinaison < 5°)'
+    )
+
+
     urdf_path = os.path.join(
         get_package_share_directory('drone_description'),
         'urdf',
@@ -46,12 +53,14 @@ def generate_launch_description():
         parameters=[{
             'port': LaunchConfiguration('port'),
             'baudrate': ParameterValue(LaunchConfiguration('baudrate'), value_type=int),
+            'auto_level_cal': ParameterValue(LaunchConfiguration('auto_level_cal'), value_type=bool),
         }]
     )
 
     return LaunchDescription([
         port_arg,
         baudrate_arg,
+        auto_level_cal_arg,
         robot_state_publisher_node,
-        mavlink_bridge_node,
+        mavlink_bridge_node
     ])
