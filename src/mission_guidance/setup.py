@@ -15,5 +15,10 @@ setup(
     maintainer='team',
     maintainer_email='team@drone.local',
     description='mission_guidance package',
-    license='MIT',
+    license='X',
+    entry_points={
+        'console_scripts': [
+            'guidance_node = mission_guidance.guidance_node:main',
+        ],
+    },
 )
