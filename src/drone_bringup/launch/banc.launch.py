@@ -1,4 +1,5 @@
 import os
+
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -8,28 +9,28 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
+    # Launch arguments
     port_arg = DeclareLaunchArgument(
         'port',
         default_value='/dev/ttyAMA0',
-        description='Port série connecté à TELEM2 de la Pixhawk 6C'
+        description='Serial port connected to Pixhawk 6C TELEM2',
     )
     baudrate_arg = DeclareLaunchArgument(
         'baudrate',
         default_value='115200',
-        description='Baudrate configuré dans SERIAL2_BAUD'
+        description='Baud rate matching Pixhawk SERIAL2_BAUD',
     )
-
     auto_level_cal_arg = DeclareLaunchArgument(
         'auto_level_cal',
         default_value='true',
-        description='Calibrage à plat automatique au démarrage (si désarmé et inclinaison < 5°)'
+        description='Run automatic level calibration on startup (only if disarmed and tilt < 5 deg)',
     )
 
-
+    # Load URDF for TF publishing
     urdf_path = os.path.join(
         get_package_share_directory('drone_description'),
         'urdf',
-        'drone.urdf'
+        'drone.urdf',
     )
     with open(urdf_path, 'r', encoding='utf-8') as urdf_file:
         robot_description = urdf_file.read()
@@ -42,7 +43,7 @@ def generate_launch_description():
         parameters=[{
             'robot_description': robot_description,
             'use_sim_time': False,
-        }]
+        }],
     )
 
     mavlink_bridge_node = Node(
@@ -54,7 +55,7 @@ def generate_launch_description():
             'port': LaunchConfiguration('port'),
             'baudrate': ParameterValue(LaunchConfiguration('baudrate'), value_type=int),
             'auto_level_cal': ParameterValue(LaunchConfiguration('auto_level_cal'), value_type=bool),
-        }]
+        }],
     )
 
     return LaunchDescription([
@@ -62,5 +63,5 @@ def generate_launch_description():
         baudrate_arg,
         auto_level_cal_arg,
         robot_state_publisher_node,
-        mavlink_bridge_node
+        mavlink_bridge_node,
     ])
