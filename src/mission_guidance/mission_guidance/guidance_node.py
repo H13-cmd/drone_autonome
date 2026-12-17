@@ -86,7 +86,7 @@ class GuidanceNode(Node):
 
     def _transition(self, new_state: str):
         if self.state != new_state:
-            self.get_logger().info(f'État mission : {self.state} -> {new_state}')
+            self.get_logger().info(f'Mission State : {self.state} -> {new_state}')
             self.state = new_state
             self.state_enter_time = time.monotonic()
 
@@ -128,7 +128,7 @@ class GuidanceNode(Node):
         target.pose.orientation.w = qw
 
         self.get_logger().info(
-            f'Cible calculée : ({x0:.2f}, {y0:.2f}) -> '
+            f'Target calculated : ({x0:.2f}, {y0:.2f}) -> '
             f'({target.pose.position.x:.2f}, {target.pose.position.y:.2f}), '
             f'z={z0:.2f} m, cap={math.degrees(yaw0):.1f}°'
         )
@@ -140,7 +140,7 @@ class GuidanceNode(Node):
         # Sécurité vol réel : si le pilote quitte GUIDED à la radio, on rend la main
         if not self.auto_takeoff and self.state in ('STABILIZE_HOVER', 'MOVE_FORWARD_4M', 'HOLD'):
             if self.mode != 'GUIDED':
-                self.get_logger().warn(f'Mode changé en {self.mode} — arrêt guidage, retour WAIT_READY')
+                self.get_logger().warn(f'Mode switched to {self.mode} — Guidance stopped, back to WAIT_READY')
                 self.target_pose = None
                 self._transition('WAIT_READY')
                 return
